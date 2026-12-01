@@ -35,6 +35,7 @@ REPORT_GROUPS = [
 	("Company", ["Order Funnel", "Revenue Reconciliation", "Pipeline Recovery", "Sales Performance by Dimension", "Marketing ROAS"]),
 	("Stakeholders", ["Marketer Scorecard", "Closer Scorecard", "Delivery Agent Scorecard", "Agent Remittance"]),
 	("Monthly pack", [("DocType", "Sales Board Pack", 0)]),
+	("Emails", [("DocType", "Sales Board Email Subscriber", 0)]),
 ]
 
 
@@ -51,6 +52,7 @@ def after_migrate():
 	ensure_settings()
 	ensure_crm_permission()
 	ensure_number_cards()
+	ensure_subscribers()
 	ensure_workspace()
 	ensure_workspace("Inventory Board", INV_CARDS, INV_GROUPS, "Today", "stock", 31)
 
@@ -94,6 +96,10 @@ def ensure_settings():
 		s.in_progress_statuses = "Pending\nAwaiting Payment"
 		s.review_statuses = "Needs Review"
 		s.revenue_net_of_discounts = 1
+	if not s.get("digest_hour"):
+		s.digest_hour = 7
+		s.digest_sender_name = "Sales Board"
+		s.digest_accent = "#4A2D5C"
 	# Any CRM Order status not yet mapped is added as Open so it shows up for review
 	if frappe.db.exists("DocType", "CRM Order"):
 		meta = frappe.get_meta("CRM Order")
@@ -105,6 +111,19 @@ def ensure_settings():
 	s.flags.ignore_permissions = True
 	s.flags.ignore_mandatory = True
 	s.save()
+
+
+def ensure_subscribers():
+	"""Give every active Management user a subscription. Nothing is sent until emails are switched on in settings."""
+	if not frappe.db.exists("DocType", "Sales Board Email Subscriber"):
+		return
+	users = frappe.db.sql_list("""select distinct u.name from `tabUser` u join `tabHas Role` r on r.parent = u.name
+		where r.role = %s and u.enabled = 1 and u.user_type = 'System User'
+		and u.name not in ('Administrator', 'Guest')""", ROLE)
+	for user in users:
+		if not frappe.db.exists("Sales Board Email Subscriber", {"user": user}):
+			frappe.get_doc({"doctype": "Sales Board Email Subscriber", "user": user, "enabled": 1, "daily": 1,
+				"weekly": 1, "monthly": 1}).insert(ignore_permissions=True)
 
 
 def ensure_crm_permission():

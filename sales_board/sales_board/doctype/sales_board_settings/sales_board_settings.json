@@ -156,7 +156,7 @@
   },
   {
    "fieldname": "large_adjustment_value",
-   "label": "Flag adjustments at or above (\u20a6)",
+   "label": "Flag adjustments at or above (₦)",
    "fieldtype": "Currency"
   },
   {
@@ -192,6 +192,59 @@
    "label": "Send to",
    "fieldtype": "Small Text",
    "description": "Email addresses, one per line. Leave blank to send to every active user with the Management role."
+  },
+  {
+   "fieldname": "digest_section",
+   "label": "Emails to MDs",
+   "fieldtype": "Section Break",
+   "description": "Daily, weekly and monthly summary emails. Who gets them is set in Sales Board Email Subscriber."
+  },
+  {
+   "fieldname": "digest_enabled",
+   "label": "Send Sales Board emails",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "digest_hour",
+   "label": "Send at (hour of the day)",
+   "fieldtype": "Int",
+   "default": "7",
+   "description": "0 to 23, site time. The monthly email goes out on the snapshot day."
+  },
+  {
+   "fieldname": "column_break_digest",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "digest_sender_name",
+   "label": "Sender name",
+   "fieldtype": "Data",
+   "default": "Sales Board"
+  },
+  {
+   "fieldname": "digest_accent",
+   "label": "Email accent colour",
+   "fieldtype": "Color",
+   "default": "#4A2D5C"
+  },
+  {
+   "fieldname": "digest_last_daily",
+   "label": "Last daily sent",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "digest_last_weekly",
+   "label": "Last weekly sent",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "digest_last_monthly",
+   "label": "Last monthly sent",
+   "fieldtype": "Date",
+   "read_only": 1
   },
   {
    "fieldname": "status_section",
@@ -254,7 +307,7 @@
  "track_changes": 1,
  "owner": "Administrator",
  "modified_by": "Administrator",
- "modified": "2026-10-06 18:30:00.000000",
+ "modified": "2026-12-01 09:30:00.000000",
  "creation": "2026-10-05 12:00:00.000000",
  "index_web_pages_for_search": 0,
  "states": [],
@@ -296,6 +349,15 @@
   "pack_reviewer",
   "column_break_pack",
   "pack_recipients",
+  "digest_section",
+  "digest_enabled",
+  "digest_hour",
+  "column_break_digest",
+  "digest_sender_name",
+  "digest_accent",
+  "digest_last_daily",
+  "digest_last_weekly",
+  "digest_last_monthly",
   "status_section",
   "status_map",
   "states_section",

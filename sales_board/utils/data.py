@@ -29,7 +29,7 @@ OPTIONAL = [
 	"has_cross_sell", "closer", "closer_name", "followup_closer", "followup_closer_name", "digital_marketer",
 	"marketer_name", "portal_agent", "portal_agent_name", "agent_delivery_fee", "actual_delivery_date",
 	"agent_assignment_date", "confirmation_date", "last_updated_at", "call_attempts", "sales_invoice",
-	"failure_reason", "modified",
+	"failure_reason", "modified", "brand", "cost_center",
 ]
 
 
@@ -321,6 +321,7 @@ def finish(x, total_rev):
 	x.conversion = pct(x.delivered, x.valid)
 	x.success = pct(x.delivered, x.dispatched)
 	x.fail_rate = pct(x.failed, x.dispatched)
+	x.unclassified = x.dispatched - (x.delivered + x.reversed + x.failed + x.stalled + x.transit)
 	x.dup_rate = pct(x.duplicates, x.orders)
 	x.share = pct(x.revenue, total_rev)
 	x.aov = x.revenue / x.deliveries if x.deliveries else 0

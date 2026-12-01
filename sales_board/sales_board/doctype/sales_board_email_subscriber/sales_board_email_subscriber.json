@@ -1,0 +1,143 @@
+{
+ "doctype": "DocType",
+ "name": "Sales Board Email Subscriber",
+ "module": "Sales Board",
+ "custom": 0,
+ "engine": "InnoDB",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "modified": "2026-12-01 09:30:00.000000",
+ "creation": "2026-12-01 09:30:00.000000",
+ "states": [],
+ "links": [],
+ "actions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "istable": 0,
+ "issingle": 0,
+ "autoname": "field:user",
+ "naming_rule": "By fieldname",
+ "title_field": "full_name",
+ "show_title_field_in_link": 1,
+ "description": "Who gets the Sales Board emails, which ones, and for which brands.",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "Management",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "permlevel": 0
+  }
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "label": "User",
+   "fieldtype": "Link",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "full_name",
+   "label": "Name",
+   "fieldtype": "Data",
+   "fetch_from": "user.full_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "label": "Enabled",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "description": "Leave blank to get one email per company that has CRM orders."
+  },
+  {
+   "fieldname": "emails_section",
+   "label": "Emails",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "daily",
+   "label": "Daily summary",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1,
+   "description": "Yesterday's figures, every morning."
+  },
+  {
+   "fieldname": "weekly",
+   "label": "Weekly pack",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1,
+   "description": "Last Monday to Sunday, every Monday morning."
+  },
+  {
+   "fieldname": "monthly",
+   "label": "Monthly pack",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1,
+   "description": "Last month, on the snapshot day, with the Excel pack attached (all-brand subscribers only)."
+  },
+  {
+   "fieldname": "brands_section",
+   "label": "Brands",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "brands",
+   "label": "Only these brands",
+   "fieldtype": "Table MultiSelect",
+   "options": "Sales Board Subscriber Brand",
+   "description": "Leave blank for the whole business. Brand managers: pick their brand(s)."
+  }
+ ],
+ "field_order": [
+  "user",
+  "full_name",
+  "enabled",
+  "column_break_1",
+  "company",
+  "emails_section",
+  "daily",
+  "weekly",
+  "monthly",
+  "brands_section",
+  "brands"
+ ]
+}

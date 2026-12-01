@@ -17,4 +17,5 @@ doc_events = {
 
 scheduler_events = {
 	"daily": ["sales_board.snapshot.daily"],
+	"hourly_long": ["sales_board.digest.hourly"],
 }
