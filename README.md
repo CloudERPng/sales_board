@@ -14,3 +14,14 @@ with the Excel pack attached for whole-business subscribers). Figures come from 
 - Brand = CRM Order brand, else the Brand linked to the order's cost centre, else the cost centre name, else the
   product's brand. Ad spend is matched to a brand through its product.
 - Preview to a file: `bench --site <site> execute sales_board.digest.preview --kwargs "{'kind': 'Weekly'}"`
+
+## 0.3.0: countries, currencies and the stock report
+
+- A subscriber with no company now gets ONE email for every company and country, with a By country section.
+  Country = CRM Order country, else the company's country. Subscribers can also be limited to countries.
+- Every amount is converted into one reporting currency (Settings > Report in currency, default the first company's
+  currency) using the order's own conversion rate, else Currency Exchange. Missing rates are flagged in the email.
+- Amounts of a billion or more show as e.g. ₦1.982B.
+- New Stock report email (tick "Stock report" on the subscriber): units and value everywhere, by country and by
+  location type, every item with days of stock and status, stock idle with agents, suggested moves, negative stock.
+  Weekly on Mondays by default, or daily (Settings > Stock report).

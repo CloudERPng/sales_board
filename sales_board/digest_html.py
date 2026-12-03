@@ -14,11 +14,23 @@ def e(x):
 	return escape("" if x is None else str(x))
 
 
+SYMBOL, CURRENCY_CODE = "₦", "NGN"
+
+
+def set_currency(symbol, code=None):
+	"""Reporting currency for this build: symbol in front of every amount."""
+	global SYMBOL, CURRENCY_CODE
+	SYMBOL = symbol or "₦"
+	CURRENCY_CODE = code or CURRENCY_CODE
+
+
 def money(v, short=True):
 	v = float(v or 0)
+	if short and abs(v) >= 1_000_000_000:
+		return f"{SYMBOL}{v / 1_000_000_000:,.3f}B"
 	if short and abs(v) >= 1_000_000:
-		return f"₦{v / 1_000_000:,.1f}M"
-	return f"₦{v:,.0f}"
+		return f"{SYMBOL}{v / 1_000_000:,.1f}M"
+	return f"{SYMBOL}{v:,.0f}"
 
 
 def num(v):
@@ -197,6 +209,11 @@ def attachment(fname, detail):
 		f'text-align:center;font-family:{FONT};font-size:11px;font-weight:bold;color:{GOOD}">XLSX</div></td>'
 		f'<td style="font-family:{FONT};font-size:14px;line-height:1.45;color:{INK}"><b>{e(fname)}</b><br>'
 		f'<span style="color:{MUTED}">{e(detail)}</span></td></tr></table>', shaded=True)
+
+
+def notice(text):
+	return (f'<tr><td style="padding:12px 28px;background:#FFF4E5;font-family:{FONT};font-size:13px;color:#7A4A00;'
+		f'line-height:1.45">{e(text)}</td></tr>')
 
 
 def button(text, url, accent):

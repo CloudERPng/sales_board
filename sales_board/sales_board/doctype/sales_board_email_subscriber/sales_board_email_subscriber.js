@@ -1,7 +1,7 @@
 frappe.ui.form.on("Sales Board Email Subscriber", {
 	refresh(frm) {
 		if (frm.is_new()) return;
-		["Daily", "Weekly", "Monthly"].forEach((kind) => {
+		["Daily", "Weekly", "Monthly", "Stock"].forEach((kind) => {
 			frm.add_custom_button(__(kind), () => {
 				const go = () => frappe.call({
 					method: "sales_board.digest.send_test",

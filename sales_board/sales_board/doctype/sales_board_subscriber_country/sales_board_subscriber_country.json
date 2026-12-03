@@ -1,0 +1,34 @@
+{
+ "doctype": "DocType",
+ "name": "Sales Board Subscriber Country",
+ "module": "Sales Board",
+ "custom": 0,
+ "engine": "InnoDB",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "modified": "2026-12-03 22:30:00.000000",
+ "creation": "2026-12-03 22:30:00.000000",
+ "states": [],
+ "links": [],
+ "actions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "istable": 1,
+ "issingle": 0,
+ "editable_grid": 1,
+ "permissions": [],
+ "fields": [
+  {
+   "fieldname": "country",
+   "label": "Country",
+   "fieldtype": "Link",
+   "options": "Country",
+   "in_list_view": 1,
+   "reqd": 1
+  }
+ ],
+ "field_order": [
+  "country"
+ ]
+}

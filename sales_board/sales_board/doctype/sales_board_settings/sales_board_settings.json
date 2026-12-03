@@ -213,6 +213,13 @@
    "description": "0 to 23, site time. The monthly email goes out on the snapshot day."
   },
   {
+   "fieldname": "digest_currency",
+   "label": "Report in currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "description": "All amounts are converted into this currency. Blank = the first company's currency."
+  },
+  {
    "fieldname": "column_break_digest",
    "fieldtype": "Column Break"
   },
@@ -229,6 +236,13 @@
    "default": "#4A2D5C"
   },
   {
+   "fieldname": "stock_email_frequency",
+   "label": "Stock report",
+   "fieldtype": "Select",
+   "options": "Weekly (Monday)\nDaily",
+   "default": "Weekly (Monday)"
+  },
+  {
    "fieldname": "digest_last_daily",
    "label": "Last daily sent",
    "fieldtype": "Date",
@@ -243,6 +257,12 @@
   {
    "fieldname": "digest_last_monthly",
    "label": "Last monthly sent",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "digest_last_stock",
+   "label": "Last stock report sent",
    "fieldtype": "Date",
    "read_only": 1
   },
@@ -307,7 +327,7 @@
  "track_changes": 1,
  "owner": "Administrator",
  "modified_by": "Administrator",
- "modified": "2026-12-01 09:30:00.000000",
+ "modified": "2026-12-03 22:30:00.000000",
  "creation": "2026-10-05 12:00:00.000000",
  "index_web_pages_for_search": 0,
  "states": [],
@@ -352,12 +372,15 @@
   "digest_section",
   "digest_enabled",
   "digest_hour",
+  "digest_currency",
   "column_break_digest",
   "digest_sender_name",
   "digest_accent",
+  "stock_email_frequency",
   "digest_last_daily",
   "digest_last_weekly",
   "digest_last_monthly",
+  "digest_last_stock",
   "status_section",
   "status_map",
   "states_section",

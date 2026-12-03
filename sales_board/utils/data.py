@@ -29,7 +29,7 @@ OPTIONAL = [
 	"has_cross_sell", "closer", "closer_name", "followup_closer", "followup_closer_name", "digital_marketer",
 	"marketer_name", "portal_agent", "portal_agent_name", "agent_delivery_fee", "actual_delivery_date",
 	"agent_assignment_date", "confirmation_date", "last_updated_at", "call_attempts", "sales_invoice",
-	"failure_reason", "modified", "brand", "cost_center",
+	"failure_reason", "modified", "brand", "cost_center", "country", "currency", "default_currency", "conversion_rate",
 ]
 
 

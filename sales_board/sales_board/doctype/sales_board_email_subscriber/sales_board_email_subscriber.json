@@ -6,7 +6,7 @@
  "engine": "InnoDB",
  "owner": "Administrator",
  "modified_by": "Administrator",
- "modified": "2026-12-01 09:30:00.000000",
+ "modified": "2026-12-03 22:30:00.000000",
  "creation": "2026-12-01 09:30:00.000000",
  "states": [],
  "links": [],
@@ -83,7 +83,7 @@
    "label": "Company",
    "fieldtype": "Link",
    "options": "Company",
-   "description": "Leave blank to get one email per company that has CRM orders."
+   "description": "Leave blank for one email covering every company and country, with a country breakdown."
   },
   {
    "fieldname": "emails_section",
@@ -115,8 +115,16 @@
    "description": "Last month, on the snapshot day, with the Excel pack attached (all-brand subscribers only)."
   },
   {
+   "fieldname": "stock",
+   "label": "Stock report",
+   "fieldtype": "Check",
+   "default": "0",
+   "in_list_view": 1,
+   "description": "Stock on hand everywhere, in units and value, with items running out or not selling. Weekly on Mondays, or daily if set in Sales Board Settings."
+  },
+  {
    "fieldname": "brands_section",
-   "label": "Brands",
+   "label": "Brands and countries",
    "fieldtype": "Section Break"
   },
   {
@@ -125,6 +133,13 @@
    "fieldtype": "Table MultiSelect",
    "options": "Sales Board Subscriber Brand",
    "description": "Leave blank for the whole business. Brand managers: pick their brand(s)."
+  },
+  {
+   "fieldname": "countries",
+   "label": "Only these countries",
+   "fieldtype": "Table MultiSelect",
+   "options": "Sales Board Subscriber Country",
+   "description": "Leave blank for every country. Country managers: pick their country."
   }
  ],
  "field_order": [
@@ -137,7 +152,9 @@
   "daily",
   "weekly",
   "monthly",
+  "stock",
   "brands_section",
-  "brands"
+  "brands",
+  "countries"
  ]
 }
