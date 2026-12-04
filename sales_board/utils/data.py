@@ -97,6 +97,8 @@ def fetch_orders(company, from_date, to_date, branch=None, s=None):
 		args, as_dict=True)
 	cohort, revenue = enrich(cohort, s), enrich(revenue, s)
 	attach_collections(revenue, s, fd)
+	attach_upsell_qty(cohort)
+	attach_upsell_qty(revenue)
 	return cohort, revenue
 
 
@@ -159,6 +161,32 @@ def attach_collections(revenue, s, fd):
 				r.days_to_remit = max(date_diff(cd, r.actual_delivery_date), 0)
 		if net_of_discount:
 			r.rev_value = r.order_total - r.discount
+
+
+
+def attach_upsell_qty(rows):
+	"""Units sold as upsells and cross-sells, read from the order lines.
+
+	CRM Order carries has_upsell and upsell_value but no quantity, so the figure only
+	exists on `tabCRM Order Item`, where each line is tagged Original, Upsell or Cross-sell.
+	"""
+	for r in rows:
+		r.upsell_qty, r.cross_sell_qty = 0.0, 0.0
+	if not rows or not frappe.db.exists("DocType", "CRM Order Item"):
+		return
+	names = [r.name for r in rows]
+	by_order = {}
+	for i in range(0, len(names), 5000):
+		for d in frappe.db.sql("""select parent, sale_type, sum(qty) as qty
+			from `tabCRM Order Item`
+			where parenttype = 'CRM Order' and parent in %(names)s
+				and sale_type in ('Upsell', 'Cross-sell')
+			group by parent, sale_type""", {"names": names[i:i + 5000]}, as_dict=True):
+			by_order.setdefault(d.parent, {})[d.sale_type] = flt(d.qty)
+	for r in rows:
+		got = by_order.get(r.name) or {}
+		r.upsell_qty = got.get("Upsell", 0.0)
+		r.cross_sell_qty = got.get("Cross-sell", 0.0)
 
 
 # ---------------------------------------------------------------- enrichment
@@ -238,7 +266,7 @@ def enrich(rows, s):
 def _blank(key, label):
 	return frappe._dict(key=key, label=label, orders=0, valid=0, duplicates=0, dispatched=0, delivered=0,
 		failed=0, lost_pre=0, reversed=0, open=0, stalled=0, transit=0, open_value=0, delivered_value=0,
-		calls=0, revenue=0.0, deliveries=0, units=0, upsell_orders=0, upsell_value=0.0, cross_value=0.0,
+		calls=0, revenue=0.0, deliveries=0, units=0, upsell_orders=0, upsell_value=0.0, upsell_qty=0.0, cross_sell_qty=0.0, cross_value=0.0,
 		fees=0.0, days_sum=0, days_n=0, gross=0.0, discount=0.0, other_exp=0.0, net_collected=0.0, remitted=0,
 		in_progress_value=0.0, review=0, outstanding=0, outstanding_value=0.0, fee_actual=0, remit_days_sum=0,
 		remit_days_n=0, spend=0.0, attrs={})
@@ -306,6 +334,8 @@ def aggregate(cohort, revenue, key, label, attr=None):
 		x.units += flt(r.total_qty)
 		x.upsell_orders += cint(r.has_upsell)
 		x.upsell_value += flt(r.upsell_value)
+		x.upsell_qty += flt(r.upsell_qty)
+		x.cross_sell_qty += flt(r.cross_sell_qty)
 		x.cross_value += flt(r.cross_sell_value)
 		x.fees += r.fee
 		if r.agent_assignment_date and r.actual_delivery_date:
@@ -344,7 +374,7 @@ def total_row(rows, total_rev, label="Total"):
 	for x in rows:
 		for f in ("orders", "valid", "duplicates", "dispatched", "delivered", "failed", "lost_pre", "reversed", "open",
 			"stalled", "transit", "open_value", "delivered_value", "calls", "revenue", "deliveries", "units",
-			"upsell_orders", "upsell_value", "cross_value", "fees", "days_sum", "days_n", "gross", "discount", "other_exp",
+			"upsell_orders", "upsell_value", "upsell_qty", "cross_sell_qty", "cross_value", "fees", "days_sum", "days_n", "gross", "discount", "other_exp",
 			"net_collected", "remitted", "in_progress_value", "review", "outstanding", "outstanding_value", "fee_actual",
 			"remit_days_sum", "remit_days_n", "spend"):
 			t[f] += x[f]

@@ -5,7 +5,7 @@ from sales_board.utils.runner import run
 
 REPORT = "Closer Scorecard"
 FIELDS = ["label", "main_attr", "valid", "calls_per_order", "dispatched", "delivered", "conversion", "success", "failed",
-	"fail_rate", "lost_pre", "open", "open_value", "revenue", "deliveries", "aov", "upsell_attach", "upsell_value", "rank"]
+	"fail_rate", "lost_pre", "open", "open_value", "revenue", "deliveries", "aov", "upsell_attach", "upsell_qty", "upsell_value", "rank"]
 
 
 def execute(filters=None):
@@ -30,7 +30,8 @@ def build(f):
 		col("Lost Before Dispatch", "lost_pre", "Int", 120), col("Still Open", "open", "Int", 85),
 		col("Open Value", "open_value", "Currency", 130), col("Revenue Recognised", "revenue", "Currency", 150),
 		col("Deliveries", "deliveries", "Int", 90), col("Avg Order Value", "aov", "Currency", 120),
-		col("Upsell Attach %", "upsell_attach", "Percent", 110), col("Upsell Value", "upsell_value", "Currency", 120),
+		col("Upsell Attach %", "upsell_attach", "Percent", 110), col("Upsell Qty", "upsell_qty", "Float", 95),
+			col("Upsell Value", "upsell_value", "Currency", 120),
 		col("Rank (Conversion)", "rank", "Int", 110),
 	]
 	return {"columns": columns, "data": data, "report_summary": kpis(summary(cohort, revenue)),
