@@ -14,7 +14,7 @@ def execute(filters=None):
 
 def build(f):
 	s = settings()
-	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s)
+	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s, f.get("country"))
 	rows = aggregate(cohort, revenue, key=lambda r: r.credit_closer, label=lambda r: r.credit_closer_label,
 		attr=lambda r: r.branch or "")
 	rank(rows, "valid", cint(s.min_closer_orders), "conversion")

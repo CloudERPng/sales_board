@@ -12,7 +12,7 @@ def execute(filters=None):
 	check_access()
 	f = prepare(filters)
 	s = settings()
-	_c, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s)
+	_c, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s, f.get("country"))
 	asof = getdate(today())
 	if f.get("show_orders"):
 		return order_view(revenue, asof)

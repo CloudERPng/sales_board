@@ -71,7 +71,7 @@ def execute(filters=None):
 def build(f):
 	s = settings()
 	dim = f.get("group_by") or "Product"
-	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s)
+	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s, f.get("country"))
 	key, label = dimension(dim)
 	rows = aggregate(cohort, revenue, key=key, label=label or key)
 	spend_dims = {"Product": lambda e: pkey(e.product_category) or "Not captured",
@@ -80,7 +80,7 @@ def build(f):
 	show_spend = dim in spend_dims and not f.get("branch")
 	if show_spend:
 		sp = {}
-		for e in fetch_spend(f.from_date, f.to_date):
+		for e in fetch_spend(f.from_date, f.to_date, f.get("country")):
 			k_ = spend_dims[dim](e)
 			sp[k_] = sp.get(k_, 0) + flt(e.amount_spent)
 		total_rev = sum(r.rev_value for r in revenue)

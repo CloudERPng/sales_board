@@ -32,7 +32,7 @@ INV_GROUPS = [
 	("Control", ["Inventory Adjustments"]),
 ]
 REPORT_GROUPS = [
-	("Company", ["Order Funnel", "Revenue Reconciliation", "Pipeline Recovery", "Sales Performance by Dimension", "Marketing ROAS"]),
+	("Company", ["Order Funnel", "Country Scorecard", "Revenue Reconciliation", "Pipeline Recovery", "Sales Performance by Dimension", "Marketing ROAS"]),
 	("Stakeholders", ["Marketer Scorecard", "Closer Scorecard", "Delivery Agent Scorecard", "Agent Remittance"]),
 	("Monthly pack", [("DocType", "Sales Board Pack", 0)]),
 	("Emails", [("DocType", "Sales Board Email Subscriber", 0)]),

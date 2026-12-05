@@ -16,9 +16,9 @@ def execute(filters=None):
 
 def build(f):
 	s = settings()
-	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s)
+	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s, f.get("country"))
 	rows = aggregate(cohort, revenue, key=lambda r: r.marketer, label=lambda r: r.marketer_label)
-	spend = [] if f.get("branch") else fetch_spend(f.from_date, f.to_date)
+	spend = [] if f.get("branch") else fetch_spend(f.from_date, f.to_date, f.get("country"))
 	by_m = {}
 	for e in spend:
 		by_m[mkey(e.digital_marketer)] = by_m.get(mkey(e.digital_marketer), 0) + flt(e.amount_spent)

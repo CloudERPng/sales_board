@@ -29,7 +29,7 @@ def build(f):
 	ob, cb = balances(f.company, add_days(fd, -1)), balances(f.company, td)
 	flows = movements(f.company, fd, td)
 	repl = replenishments(f.company, fd, td)
-	cohort, _rev = fetch_orders(f.company, fd, td, None, s)
+	cohort, _rev = fetch_orders(f.company, fd, td, None, s, f.get("country"))
 	crm = {}
 	for r in cohort:
 		if r.valid and r.dispatched:

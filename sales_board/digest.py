@@ -22,7 +22,7 @@ from frappe.utils import (add_days, add_months, cint, date_diff, flt, get_first_
 	get_url_to_form, getdate, now_datetime)
 
 from sales_board import digest_html as H
-from sales_board.utils.data import (OPEN_STAGES, UNASSIGNED, aggregate, fetch_orders, marketer_name, mkey, pct, pkey,
+from sales_board.utils.data import (OPEN_STAGES, UNASSIGNED, aggregate, convert_row, fetch_orders, marketer_name, mkey, pct, pkey,
 	settings, summary, total_row)
 
 SUBSCRIBER = "Sales Board Email Subscriber"
@@ -102,18 +102,7 @@ def tag(rows, sc):
 		r.brand_label = brand_of(r, sc.maps)
 		comp = sc.info.get(r.company) or frappe._dict()
 		r.country_label = r.get("country") or comp.country or "Not captured"
-		cur = r.get("currency") or comp.default_currency or sc.cur
-		if cur == sc.cur:
-			rate = 1.0
-		elif r.get("default_currency") == sc.cur and flt(r.get("conversion_rate")) > 0:
-			rate = flt(r.conversion_rate)
-		else:
-			rate = fx(sc, cur, r.order_day)
-		r.local_currency, r.local_total = cur, flt(r.order_total)
-		if rate != 1.0:
-			for f in MONEY_FIELDS:
-				if r.get(f):
-					r[f] = flt(r[f]) * rate
+		convert_row(r, sc.cur, sc.info, sc.rates, sc.missing_rates)
 		if sc.brands and r.brand_label not in sc.brands:
 			continue
 		if sc.countries and r.country_label not in sc.countries:
@@ -146,7 +135,7 @@ def spend_rows(fd, td, sc):
 def orders(sc, fd, td, s):
 	cohort, revenue = [], []
 	for c in sc.companies:
-		co, rv = fetch_orders(c, fd, td, None, s)
+		co, rv = fetch_orders(c, fd, td, None, s, None, False)
 		cohort += tag(co, sc)
 		revenue += tag(rv, sc)
 	return cohort, revenue

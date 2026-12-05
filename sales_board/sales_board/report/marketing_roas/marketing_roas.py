@@ -17,8 +17,8 @@ def build(f):
 	f.branch = None
 	s = settings()
 	view = f.get("view_by") or "Marketer × Product"
-	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, None, s)
-	spend = fetch_spend(f.from_date, f.to_date)
+	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, None, s, f.get("country"))
+	spend = fetch_spend(f.from_date, f.to_date, f.get("country"))
 
 	def k(m, p):
 		return (mkey(m) if view != "Product" else "", pkey(p) if view != "Marketer" else "")

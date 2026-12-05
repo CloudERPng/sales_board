@@ -30,7 +30,7 @@ def run(report_name, filters, build):
 	"""Serve a frozen month-end snapshot for closed months (unless Live is ticked), else build live."""
 	check_access()
 	f = prepare(filters)
-	if not f.get("live") and not f.get("branch") and is_closed_month(f):
+	if not f.get("live") and not f.get("branch") and not f.get("country") and is_closed_month(f):
 		snap = frappe.db.get_value(
 			"Sales Board Snapshot",
 			{"report_name": report_name, "company": f.company, "period_start": getdate(f.from_date),

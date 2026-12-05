@@ -21,7 +21,7 @@ def build(f):
 	s = settings()
 	view = f.get("view_by") or "Closer"
 	key, label = VIEWS.get(view, VIEWS["Closer"])
-	cohort, _rev = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s)
+	cohort, _rev = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s, f.get("country"))
 	open_rows = [r for r in cohort if r.stage in OPEN_STAGES]
 	asof = getdate(today())
 	groups = {}

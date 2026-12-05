@@ -79,26 +79,42 @@ def won_statuses(s):
 	return tuple(r.crm_status for r in s.status_map if r.status_type == "Won") or ("Delivered",)
 
 
-def fetch_orders(company, from_date, to_date, branch=None, s=None):
-	"""Return (cohort, revenue) lists of enriched order dicts."""
+def fetch_orders(company, from_date, to_date, branch=None, s=None, country=None, to_currency=None):
+	"""Return (cohort, revenue) lists of enriched order dicts.
+
+	Money is restated into `to_currency`, defaulting to the company's reporting currency. Pass
+	to_currency=False to leave amounts in the order's own currency: digest.py does that because it
+	converts across several companies into one shared currency of its own.
+	"""
 	s = s or settings()
 	fd, td = getdate(from_date), getdate(to_date)
-	args = {"company": company, "fd": fd, "td": td, "td_next": add_days(td, 1), "won": won_statuses(s), "branch": branch}
+	args = {"company": company, "fd": fd, "td": td, "td_next": add_days(td, 1), "won": won_statuses(s),
+		"branch": branch, "country": country}
 	branch_cond = " and branch = %(branch)s" if branch else ""
+	country_cond = " and country = %(country)s" if (country and frappe.db.has_column("CRM Order", "country")) else ""
 	sel = _select_list()
 	cohort = frappe.db.sql(
 		f"""select {sel} from `tabCRM Order`
-		where company = %(company)s and order_date >= %(fd)s and order_date < %(td_next)s {branch_cond}""",
+		where company = %(company)s and order_date >= %(fd)s and order_date < %(td_next)s {branch_cond}{country_cond}""",
 		args, as_dict=True)
 	revenue = frappe.db.sql(
 		f"""select {sel} from `tabCRM Order`
 		where company = %(company)s and status in %(won)s
-		and {_recog_expr()} between %(fd)s and %(td)s {branch_cond}""",
+		and {_recog_expr()} between %(fd)s and %(td)s {branch_cond}{country_cond}""",
 		args, as_dict=True)
 	cohort, revenue = enrich(cohort, s), enrich(revenue, s)
 	attach_collections(revenue, s, fd)
 	attach_upsell_qty(cohort)
 	attach_upsell_qty(revenue)
+	info = company_info([company])
+	for r in cohort + revenue:
+		comp = info.get(r.company) or frappe._dict()
+		r.country_label = r.get("country") or comp.country or "Not captured"
+	if to_currency is not False:
+		cache = {}
+		cur = to_currency or reporting_currency(company, s)
+		convert(cohort, cur, info, cache)
+		convert(revenue, cur, info, cache)
 	return cohort, revenue
 
 
@@ -258,6 +274,87 @@ def enrich(rows, s):
 		else:
 			fallback = r.last_updated_at or r.modified
 			r.recog_date, r.missing_delivery_date = (getdate(fallback) if fallback else None), 1
+	return rows
+
+
+
+# ---------------------------------------------------------------- currency
+
+MONEY_FIELDS = ("order_total", "rev_value", "upsell_value", "cross_sell_value", "fee", "discount", "other_exp",
+	"net_collected")
+
+
+def company_info(companies):
+	return {c.name: c for c in frappe.get_all("Company", filters={"name": ["in", list(companies)]},
+		fields=["name", "country", "default_currency"])}
+
+
+def reporting_currency(company, s=None):
+	"""The currency every figure is stated in. Shared with the emails so the two always agree."""
+	s = s or settings()
+	return (s.get("digest_currency") or frappe.db.get_value("Company", company, "default_currency") or "NGN")
+
+
+def fx_rate(cache, from_cur, to_cur, on_date, missing=None):
+	"""Rate from `from_cur` into `to_cur`, cached by month. 1.0 and a note in `missing` when unknown."""
+	if not from_cur or from_cur == to_cur:
+		return 1.0
+	d = getdate(on_date) if on_date else getdate(frappe.utils.nowdate())
+	key = (from_cur, to_cur, d.year, d.month)
+	if key not in cache:
+		rate = 0.0
+		try:
+			from erpnext.setup.utils import get_exchange_rate
+			rate = flt(get_exchange_rate(from_cur, to_cur, d))
+		except Exception:
+			rate = 0.0
+		if not rate:
+			rate = flt(frappe.db.get_value("Currency Exchange", {"from_currency": from_cur, "to_currency": to_cur},
+				"exchange_rate", order_by="date desc"))
+		if not rate:
+			if missing is not None:
+				missing.add(from_cur)
+			rate = 1.0
+		cache[key] = rate
+	return cache[key]
+
+
+def convert_row(r, to_cur, info=None, cache=None, missing=None):
+	"""Restate one order's money fields into `to_cur`, keeping the original on local_currency / local_total.
+
+	The rate stamped on the order wins, because that is the rate the transaction happened at. A foreign
+	order carrying the field default of exactly 1 was never stamped, so it is treated as missing and
+	looked up at the order's own date rather than taken as a genuine one-for-one rate.
+	"""
+	cache = {} if cache is None else cache
+	comp = (info or {}).get(r.get("company")) or frappe._dict()
+	cur = r.get("currency") or comp.default_currency or to_cur
+	stamped = flt(r.get("conversion_rate"))
+	if cur == to_cur:
+		rate, source = 1.0, "same"
+	elif r.get("default_currency") == to_cur and stamped and stamped != 1:
+		rate, source = stamped, "stamped"
+	else:
+		seen = set()
+		rate = fx_rate(cache, cur, to_cur, r.get("order_day") or r.get("order_date"), seen)
+		source = "missing" if seen else "lookup"
+		if missing is not None:
+			missing |= seen
+	if r.get("local_currency"):
+		return r
+	r.local_currency, r.local_total = cur, flt(r.order_total)
+	r.fx_rate, r.fx_source = rate, source
+	if rate != 1.0:
+		for f in MONEY_FIELDS:
+			if r.get(f):
+				r[f] = flt(r[f]) * rate
+	return r
+
+
+def convert(rows, to_cur, info=None, cache=None, missing=None):
+	cache = {} if cache is None else cache
+	for r in rows:
+		convert_row(r, to_cur, info, cache, missing)
 	return rows
 
 
@@ -440,20 +537,28 @@ def pkey(x):
 	return re.sub(r"\s+", " ", (x or "").strip()).upper()
 
 
-def fetch_spend(from_date, to_date):
-	"""Marketing Spend entries in the period (spend has no company or branch)."""
+def fetch_spend(from_date, to_date, country=None):
+	"""Marketing Spend entries in the period (spend has no company or branch). Amounts are entered in naira."""
 	if not frappe.db.exists("DocType", "Marketing Spend"):
 		return []
-	return frappe.db.sql(
-		"""select spend_date, digital_marketer, product_category, platform, campaign_title, amount_spent
-		from `tabMarketing Spend` where spend_date between %(fd)s and %(td)s""",
-		{"fd": getdate(from_date), "td": getdate(to_date)}, as_dict=True)
+	has_country = frappe.db.has_column("Marketing Spend", "country")
+	csel = "country" if has_country else "NULL as country"
+	ccond = " and country = %(country)s" if (country and has_country) else ""
+	rows = frappe.db.sql(
+		f"""select spend_date, digital_marketer, product_category, platform, campaign_title, amount_spent, {csel}
+		from `tabMarketing Spend` where spend_date between %(fd)s and %(td)s {ccond}""",
+		{"fd": getdate(from_date), "td": getdate(to_date), "country": country}, as_dict=True)
+	for e in rows:
+		e.country_label = e.get("country") or "Not captured"
+	return rows
 
 
 def spend_note(f):
 	notes = []
 	if f.get("branch"):
 		notes.append("Ad spend is not recorded by branch, so spend and ROAS are hidden when a Branch filter is set.")
+	if f.get("country") and not frappe.db.has_column("Marketing Spend", "country"):
+		notes.append("Marketing Spend has no country field on this site, so spend is not filtered by country.")
 	if frappe.db.sql("select count(distinct company) from `tabCRM Order` where company is not null")[0][0] > 1:
 		notes.append("Marketing Spend has no company field: spend shown is for all companies on this site.")
 	return " ".join(notes)

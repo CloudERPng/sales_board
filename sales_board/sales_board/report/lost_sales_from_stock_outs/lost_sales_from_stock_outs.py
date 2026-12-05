@@ -12,7 +12,7 @@ def execute(filters=None):
 def build(f):
 	s = settings()
 	statuses = set(lines(s.get("no_stock_statuses")) or ["No Product", "No Stock"])
-	cohort, _rev = fetch_orders(f.company, f.from_date, f.to_date, None, s)
+	cohort, _rev = fetch_orders(f.company, f.from_date, f.to_date, None, s, f.get("country"))
 	lost = [r for r in cohort if r.status in statuses]
 	locs = locations(f.company, s)
 	bal = balances(f.company, getdate(f.to_date))

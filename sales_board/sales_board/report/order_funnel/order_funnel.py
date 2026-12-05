@@ -10,7 +10,7 @@ def execute(filters=None):
 
 def build(f):
 	s = settings()
-	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s)
+	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s, f.get("country"))
 	valid = sum(r.valid for r in cohort)
 	total_value = sum(r.order_total for r in cohort)
 	data = []

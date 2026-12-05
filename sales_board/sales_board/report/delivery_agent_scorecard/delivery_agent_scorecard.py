@@ -15,7 +15,7 @@ def execute(filters=None):
 
 def build(f):
 	s = settings()
-	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s)
+	cohort, revenue = fetch_orders(f.company, f.from_date, f.to_date, f.branch, s, f.get("country"))
 	dispatched = [r for r in cohort if r.dispatched and r.valid]
 	rows = aggregate(dispatched, revenue, key=lambda r: r.agent, label=lambda r: r.agent_label,
 		attr=lambda r: r.state_clean)

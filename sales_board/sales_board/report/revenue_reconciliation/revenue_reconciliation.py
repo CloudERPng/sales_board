@@ -18,7 +18,7 @@ def _n(rows):
 def build(f):
 	s = settings()
 	fd, td = getdate(f.from_date), getdate(f.to_date)
-	cohort, revenue = fetch_orders(f.company, fd, td, f.branch, s)
+	cohort, revenue = fetch_orders(f.company, fd, td, f.branch, s, f.get("country"))
 	dup = [r for r in cohort if r.stage == "Duplicate (invalid)"]
 	lost = [r for r in cohort if r.stage in ("Lost before dispatch", "Failed after dispatch")]
 	rev_after = [r for r in cohort if r.stage == "Reversed after delivery"]
