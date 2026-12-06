@@ -1,0 +1,373 @@
+{% extends "templates/web.html" %}
+{% block title %}Country Performance{% endblock %}
+
+{% macro delta(v, suffix, good_up) -%}
+  {%- if v is none -%}
+    <span class="d flat">&mdash;</span>
+  {%- else -%}
+    {%- set up = v > 0.05 -%}
+    {%- set down = v < -0.05 -%}
+    {%- set good = (up and good_up) or (down and not good_up) -%}
+    <span class="d {{ 'up' if good else ('down' if (up or down) else 'flat') }}">
+      {{ "&#9650;"|safe if up else ("&#9660;"|safe if down else "&#9644;"|safe) }}
+      {{ "{:,.1f}".format(v|abs) }}{{ suffix }}
+    </span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% block head_include %}
+<style>
+  :root { --ink:#241B2B; --muted:#7A6E84; --line:#E7E1EC; --plum:#4A2D5C; --pale:#F7F4FA; --card:#FFFFFF;
+    --good:#2E7D5B; --bad:#B4452F; }
+  .cb { max-width: 1180px; margin: 0 auto; color: var(--ink); font-size: 14px; }
+  .cb .back { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+    letter-spacing:.3px; color:var(--muted); text-decoration:none; margin-bottom:12px;
+    padding:4px 10px 4px 8px; border:1px solid var(--line); border-radius:999px; background:var(--pale); }
+  .cb .back:hover { color:var(--plum); border-color:#D3C7DC; }
+  .cb h1 { font-size: 26px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .cb .sub { color: var(--muted); margin-bottom: 20px; }
+  .cb-filters { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; background:var(--pale);
+    border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:22px; }
+  .cb-filters label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.6px;
+    color:var(--muted); margin-bottom:4px; font-weight:600; }
+  .cb-filters select, .cb-filters input { border:1px solid var(--line); border-radius:7px; padding:7px 10px;
+    font-size:14px; background:#fff; color:var(--ink); }
+  .cb-filters button { background:var(--plum); color:#fff; border:0; border-radius:7px; padding:8px 18px;
+    font-size:14px; font-weight:600; cursor:pointer; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:24px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .kpi .k { font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
+    font-weight:600; min-height:28px; }
+  .kpi .v { font-size:26px; font-weight:700; margin-top:6px; letter-spacing:-0.5px; }
+  .kpi .n { font-size:12px; color:var(--muted); margin-top:3px; }
+  .d { font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .d.up { color:var(--good); } .d.down { color:var(--bad); } .d.flat { color:#B3A9BB; font-weight:600; }
+  .panels { display:grid; grid-template-columns:320px 1fr; gap:18px; margin-bottom:24px; }
+  @media (max-width:860px){ .panels{ grid-template-columns:1fr; } }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px;
+    margin-bottom:24px; }
+  .panels .panel { margin-bottom:0; }
+  .panel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
+    font-weight:700; margin:0 0 14px; }
+  .legend { list-style:none; padding:0; margin:14px 0 0; }
+  .legend li { display:flex; align-items:center; gap:8px; padding:3px 0; font-size:13px; }
+  .legend .sw { width:10px; height:10px; border-radius:2px; flex:0 0 auto; }
+  .legend .pc { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .legend.flat { display:flex; flex-wrap:wrap; gap:4px 18px; margin:0 0 14px; }
+  .legend.flat li { font-size:12px; color:var(--muted); padding:0; }
+  .cname { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:14px;
+    font-weight:700; margin:18px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .cname:first-of-type { margin-top:0; }
+  .cname .amt { font-weight:600; font-variant-numeric:tabular-nums; margin-left:auto; }
+  .brow { position:relative; display:grid; grid-template-columns:134px 1fr 112px; align-items:center;
+    gap:12px; margin:4px 0; padding:3px 6px; margin-left:-6px; border-radius:6px;
+    text-decoration:none; color:inherit; }
+  a.brow:hover { background:var(--pale); }
+  a.brow:hover .fill { filter:brightness(1.12); }
+  a.brow .bl::after { content:" \2197"; color:#9D8DA8; font-size:10px; opacity:0; }
+  a.brow:hover .bl::after { opacity:1; }
+  .brow[data-tip]:hover::after, .brow[data-tip].tipshow::after {
+    content:attr(data-tip); position:absolute; left:128px; bottom:calc(100% + 2px); z-index:30;
+    width:max-content; max-width:380px; background:#2E2137; color:#fff; font-size:12px; font-weight:400;
+    line-height:1.5; padding:9px 11px; border-radius:8px; letter-spacing:0;
+    box-shadow:0 8px 22px rgba(36,27,43,.26); pointer-events:none; }
+  .brow[data-tip]:hover::before, .brow[data-tip].tipshow::before {
+    content:""; position:absolute; left:144px; bottom:calc(100% - 4px); z-index:31;
+    border:6px solid transparent; border-top-color:#2E2137; pointer-events:none; }
+  .brow .bl { font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);
+    font-weight:700; white-space:nowrap; }
+  .brow .bv { text-align:right; font-size:13px; font-variant-numeric:tabular-nums; font-weight:600; }
+  .track { background:var(--pale); border-radius:4px; height:9px; overflow:hidden; }
+  .fill { height:100%; border-radius:4px; min-width:3px; }
+  .mini { font-size:11px; color:var(--muted); margin-top:4px; }
+  .stack { display:flex; height:22px; border-radius:5px; overflow:hidden; background:var(--pale); }
+  .stack span { height:100%; }
+  .wrow { display:grid; grid-template-columns:1fr 150px; gap:14px; align-items:center; margin:2px 0 6px; }
+  .wrow .cpo { text-align:right; }
+  .wrow .cpo b { display:block; font-size:19px; font-weight:700; letter-spacing:-0.3px;
+    font-variant-numeric:tabular-nums; }
+  .wrow .cpo b.neg { color:var(--bad); }
+  .wrow .cpo span { font-size:11px; color:var(--muted); }
+  .cbt { width:100%; border-collapse:collapse; margin-bottom:24px; font-variant-numeric:tabular-nums; }
+  .cbt th { background:var(--plum); color:#fff; font-size:11px; text-transform:uppercase;
+    letter-spacing:.5px; font-weight:700; padding:11px 10px; text-align:right; }
+  .cbt th:first-child { text-align:left; border-radius:8px 0 0 0; }
+  .cbt th:last-child { border-radius:0 8px 0 0; }
+  .cbt td { padding:11px 10px; text-align:right; border-bottom:1px solid var(--line); }
+  .cbt td:first-child { text-align:left; font-weight:600; }
+  .cbt tr.tot td { font-weight:700; background:var(--pale); border-top:2px solid var(--plum);
+    border-bottom:0; }
+  .cbt .ccy { display:block; font-size:11px; color:var(--muted); font-weight:400; }
+  .cbt td.neg { color:var(--bad); }
+  .note { color:var(--muted); font-size:12px; margin-top:14px; line-height:1.55; }
+  .note b { color:var(--ink); }
+  .tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
+    color:#6B4C80; background:#F0E9F5; border-radius:4px; padding:2px 6px; margin-left:6px; }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="cb">
+  {% if back_url %}<a class="back" href="{{ back_url }}">&#8592; Sales Board</a>{% endif %}
+  <h1>Country Performance</h1>
+  <div class="sub">{{ company }} &middot; {{ frappe.format(from_date, {"fieldtype":"Date"}) }} to
+    {{ frappe.format(to_date, {"fieldtype":"Date"}) }} &middot; all money in {{ cur }} {% if compare %}&middot;
+    compared with {{ frappe.format(prev_from, {"fieldtype":"Date"}) }} to
+    {{ frappe.format(prev_to, {"fieldtype":"Date"}) }}{% endif %}</div>
+
+  <form class="cb-filters" method="get">
+    <div>
+      <label>Company</label>
+      <select name="company">
+        {% for c in companies %}<option value="{{ c }}" {% if c == company %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>From</label><input type="date" name="from_date" value="{{ from_date }}"></div>
+    <div><label>To</label><input type="date" name="to_date" value="{{ to_date }}"></div>
+    <div><label>Compare</label>
+      <select name="compare">
+        <option value="1" {% if compare %}selected{% endif %}>with prior period</option>
+        <option value="0" {% if not compare %}selected{% endif %}>off (faster)</option>
+      </select></div>
+    <div><button type="submit">Show</button></div>
+  </form>
+
+  <div class="kpis">
+    <div class="kpi"><div class="k">Orders generated</div><div class="v">{{ "{:,.0f}".format(tot.valid) }}</div>
+      <div class="n">{{ delta(tot.d_valid, "%", true) }} vs prior period</div></div>
+    <div class="kpi"><div class="k">Orders delivered</div><div class="v">{{ "{:,.0f}".format(tot.deliveries) }}</div>
+      <div class="n">{{ delta(tot.d_deliveries, "%", true) }} vs prior period</div></div>
+    <div class="kpi"><div class="k">Revenue</div>
+      <div class="v">{{ symbol }}{{ "{:,.0f}".format(tot.revenue) }}</div>
+      <div class="n">{{ delta(tot.d_revenue, "%", true) }} &middot; {{ symbol }}{{ "{:,.0f}".format(tot.aov) }} per order</div></div>
+    <div class="kpi"><div class="k">Contribution per order</div>
+      <div class="v">{{ symbol }}{{ "{:,.0f}".format(tot.contribution_per) }}</div>
+      <div class="n">{{ delta(tot.d_contribution, "%", true) }} &middot; before product cost</div></div>
+    <div class="kpi"><div class="k">Delivery % actual</div>
+      <div class="v">{{ "{:.1f}".format(tot.delivery_actual) }}%</div>
+      <div class="n">{{ delta(tot.d_delivery_actual, " pts", true) }} vs prior period</div></div>
+    <div class="kpi"><div class="k">Cash collected</div>
+      <div class="v">{{ "{:.0f}".format(tot.collected_pct) }}%</div>
+      <div class="n">{{ symbol }}{{ "{:,.0f}".format(tot.collected) }} of revenue recognised</div></div>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <h2>Share of revenue</h2>
+      <svg viewBox="0 0 42 42" style="width:100%;max-width:220px;display:block;margin:0 auto">
+        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#F0ECF4" stroke-width="5.5"></circle>
+        {% for g in seg %}
+        <circle cx="21" cy="21" r="15.915" fill="none" stroke="{{ g.shade }}" stroke-width="5.5"
+          stroke-dasharray="{{ "%.2f"|format(g.share) }} {{ "%.2f"|format(100 - g.share) }}"
+          stroke-dashoffset="{{ "%.2f"|format(25 - g.offset) }}"></circle>
+        {% endfor %}
+        <text x="21" y="20.4" text-anchor="middle" style="font-size:4.6px;font-weight:700;fill:#241B2B">{{ seg|length }}</text>
+        <text x="21" y="25" text-anchor="middle" style="font-size:2.6px;fill:#7A6E84">{{ "country" if seg|length == 1 else "countries" }}</text>
+      </svg>
+      <ul class="legend">
+        {% for g in seg %}
+        <li><span class="sw" style="background:{{ g.shade }}"></span>{{ g.label }}<span class="pc">{{ "{:.1f}".format(g.share) }}%</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Revenue and order volume by country</h2>
+      <div class="note" style="margin:-8px 0 14px">Bars are scaled against the largest country. Hover a row to see what it counts, click it to open those orders in the order list.</div>
+      {% for x in rows %}
+      <div class="cname"><span>{{ x.label }}{% if x.new_market %}<span class="tag">new this period</span>{% endif %}</span>
+        <span class="amt">{{ "{:.1f}".format(x.share) }}% of revenue &nbsp; {{ delta(x.d_revenue, "%", true) }}</span></div>
+      <a class="brow" href="{{ x.link_delivered }}" data-tip="Revenue on the {{ "{:,.0f}".format(x.deliveries) }} orders delivered in {{ x.label }} this period &mdash; {{ symbol }}{{ "{:,.0f}".format(x.aov) }} an order. Click to open them."
+         aria-label="Revenue for {{ x.label }}, click to open the delivered orders">
+        <div class="bl">Revenue</div>
+        <div class="track"><div class="fill" style="width:{{ x.w_rev }}%;background:{{ x.shade }}"></div></div>
+        <div class="bv">{{ symbol }}{{ "{:,.0f}".format(x.revenue) }}</div>
+      </a>
+      <a class="brow" href="{{ x.link_generated }}" data-tip="Genuine orders placed in {{ x.label }} this period, duplicates and test orders excluded. Click to open them."
+         aria-label="Orders generated in {{ x.label }}, click to open them">
+        <div class="bl">Orders generated</div>
+        <div class="track"><div class="fill" style="width:{{ x.w_gen }}%;background:#C6B8D2"></div></div>
+        <div class="bv">{{ "{:,.0f}".format(x.valid) }}</div>
+      </a>
+      <a class="brow" href="{{ x.link_delivered }}" data-tip="Orders that reached the customer in {{ x.label }} this period, whenever they were placed. Click to open them."
+         aria-label="Orders delivered in {{ x.label }}, click to open them">
+        <div class="bl">Orders delivered</div>
+        <div class="track"><div class="fill" style="width:{{ x.w_del }}%;background:{{ x.shade }};opacity:.72"></div></div>
+        <div class="bv">{{ "{:,.0f}".format(x.deliveries) }}</div>
+      </a>
+      <div class="mini">{{ "{:,.0f}".format(x.units) }} units delivered{% if x.local %} &nbsp;&middot;&nbsp; local currency: {{ x.local }}{% endif %}</div>
+      {% endfor %}
+      {% if not rows %}<div class="note">No orders in this period.</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Where each order's value goes</h2>
+    <div class="note" style="margin:-8px 0 12px">Each bar is one delivered order's gross value in that country,
+      split into what is taken out of it. What is left is contribution, before product cost.</div>
+    <ul class="legend flat">
+      {% for field, label, colour in cost_parts %}
+      <li><span class="sw" style="background:{{ colour }}"></span>{{ label }}</li>
+      {% endfor %}
+      <li><span class="sw" style="background:#4A2D5C"></span>Contribution</li>
+    </ul>
+    {% for x in rows %}
+    <div class="cname"><span>{{ x.label }}</span>
+      <span class="amt">{{ symbol }}{{ "{:,.0f}".format(x.gross_per) }} gross per order</span></div>
+    <div class="wrow">
+      <div class="stack" title="Gross {{ symbol }}{{ "{:,.0f}".format(x.gross_per) }} per order in {{ x.label }}">
+        {% for p in x.parts %}
+        <span style="width:{{ p.w }}%;background:{{ p.colour }}"
+          title="{{ p.label }}: {{ symbol }}{{ "{:,.0f}".format(p.value) }} per order"></span>
+        {% endfor %}
+        <span style="width:{{ x.w_contribution }}%;background:#4A2D5C"
+          title="Contribution: {{ symbol }}{{ "{:,.0f}".format(x.contribution_per) }} per order, before product cost"></span>
+      </div>
+      <div class="cpo">
+        <b class="{{ 'neg' if x.negative }}">{{ symbol }}{{ "{:,.0f}".format(x.contribution_per) }}</b>
+        <span>{{ "{:.1f}".format(x.contribution_margin) }}% &nbsp; {{ delta(x.d_contribution, "%", true) }}</span>
+      </div>
+    </div>
+    <div class="mini">
+      {% for p in x.parts %}{{ p.label|lower }} {{ symbol }}{{ "{:,.0f}".format(p.value) }}{% if not loop.last %} &nbsp;&middot;&nbsp; {% endif %}{% endfor %}
+      &nbsp;&middot;&nbsp; contribution on the period {{ symbol }}{{ "{:,.0f}".format(x.contribution_total) }}
+    </div>
+    {% endfor %}
+    <div class="note"><b>Product cost is not in this split.</b> Order value here is gross, before the cost of
+      the goods themselves, so contribution is what is left to cover product cost, overheads and profit. It is
+      the right number for comparing one country against another, since the product mix is broadly the same,
+      but it is not margin. Acquisition is ad spend divided by the orders from this period that have been
+      delivered, so it carries the cost of every order paid for that never landed.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Delivery rate by country</h2>
+    <div class="note" style="margin:-8px 0 14px">Both rates share the same denominator: orders generated in the period. Hover a row for the arithmetic behind the percentage, click it to open those orders.</div>
+    {% for x in rows %}
+    <div class="cname"><span>{{ x.label }}</span>
+      <span class="amt">{{ "{:,.0f}".format(x.valid) }} orders generated &nbsp; {{ delta(x.d_delivery_actual, " pts", true) }}</span></div>
+    <a class="brow" href="{{ x.link_delivered }}" data-tip="{{ "{:,.0f}".format(x.deliveries) }} delivered in {{ x.label }} this period &divide; {{ "{:,.0f}".format(x.valid) }} generated in it. Orders placed earlier and delivered now count here, so this can exceed 100%. Click to open the delivered orders."
+       aria-label="Delivery rate by delivery date for {{ x.label }}, click to open the delivered orders">
+      <div class="bl">By delivery date</div>
+      <div class="track"><div class="fill" style="width:{{ "%.1f"|format(x.delivery_actual if x.delivery_actual < 100 else 100) }}%;background:{{ x.shade }}"></div></div>
+      <div class="bv">{{ "{:.1f}".format(x.delivery_actual) }}%</div>
+    </a>
+    <a class="brow" href="{{ x.link_generated }}" data-tip="{{ "{:,.0f}".format(x.delivered) }} of the {{ "{:,.0f}".format(x.valid) }} orders generated in {{ x.label }} this period have been delivered so far. Click to open all {{ "{:,.0f}".format(x.valid) }}."
+       aria-label="Delivery rate by order date for {{ x.label }}, click to open the orders generated">
+      <div class="bl">By order date</div>
+      <div class="track"><div class="fill" style="width:{{ "%.1f"|format(x.delivery_ordered if x.delivery_ordered < 100 else 100) }}%;background:#B9A6C7"></div></div>
+      <div class="bv">{{ "{:.1f}".format(x.delivery_ordered) }}%</div>
+    </a>
+    {% if x.days_order is not none %}
+    <div class="brow" data-tip="Average calendar days from the order being placed to it reaching the customer, across the {{ "{:,.0f}".format(x.deliveries) }} orders delivered in {{ x.label }} this period.{% if x.days_dispatch is not none %} Of that, {{ "{:.1f}".format(x.days_dispatch) }} days is from dispatch to the door, so the rest is time before the order went out.{% endif %}">
+      <div class="bl">Days to deliver</div>
+      <div class="track"><div class="fill" style="width:{{ x.w_days }}%;background:#C6B8D2"></div></div>
+      <div class="bv">{{ "{:.1f}".format(x.days_order) }}
+        {%- if x.d_days is not none %} <span class="d {{ 'down' if x.d_days > 0.05 else ('up' if x.d_days < -0.05 else 'flat') }}">{{ "{:+.1f}".format(x.d_days) }}</span>{% endif %}</div>
+    </div>
+    {% endif %}
+    {% endfor %}
+    <div class="note"><b>By delivery date</b> counts every order delivered during the period, whenever it was placed, against the orders generated in the period. It is the operational view: what the delivery network actually did. <b>By order date</b> follows only the orders placed in this period and asks how many have since arrived, so it reads low while a period is still running and the latest orders have not had time to land. The two converge once a month closes.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Acquisition, agents and cash</h2>
+    <table class="cbt" style="margin-bottom:0">
+      <thead><tr>
+        <th>Country</th>
+        <th>Cost per order generated</th>
+        <th>Cost per order delivered</th>
+        <th>The gap</th>
+        <th>ROAS</th>
+        <th>Agents active</th>
+        <th>Largest agent</th>
+        <th>Collected</th>
+        <th>Outstanding</th>
+      </tr></thead>
+      <tbody>
+        {% for x in rows %}
+        <tr>
+          <td>{{ x.label }}</td>
+          <td>{% if x.cpl %}{{ symbol }}{{ "{:,.0f}".format(x.cpl) }}{% else %}&mdash;{% endif %}</td>
+          <td>{% if x.cpa %}{{ symbol }}{{ "{:,.0f}".format(x.cpa) }} &nbsp; {{ delta(x.d_cpa, "%", false) }}{% else %}&mdash;{% endif %}</td>
+          <td>{% if x.cpa_gap %}{{ symbol }}{{ "{:,.0f}".format(x.cpa_gap) }}{% else %}&mdash;{% endif %}</td>
+          <td>{% if x.roas %}{{ "{:.2f}".format(x.roas) }}&times;{% else %}&mdash;{% endif %}</td>
+          <td>{{ x.agents_active }}</td>
+          <td>{% if x.top_agent_share %}{{ "{:.0f}".format(x.top_agent_share) }}%<span class="ccy">{{ x.top_agent }}</span>{% else %}&mdash;{% endif %}</td>
+          <td>{{ "{:.0f}".format(x.collected_pct) }}%<span class="ccy">{{ symbol }}{{ "{:,.0f}".format(x.collected) }}</span></td>
+          <td>{{ symbol }}{{ "{:,.0f}".format(x.outstanding_value) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="tot">
+          <td>All countries</td>
+          <td>{% if tot.cpl %}{{ symbol }}{{ "{:,.0f}".format(tot.cpl) }}{% else %}&mdash;{% endif %}</td>
+          <td>{% if tot.cpa %}{{ symbol }}{{ "{:,.0f}".format(tot.cpa) }}{% else %}&mdash;{% endif %}</td>
+          <td>{% if tot.cpa_gap %}{{ symbol }}{{ "{:,.0f}".format(tot.cpa_gap) }}{% else %}&mdash;{% endif %}</td>
+          <td>&mdash;</td>
+          <td>&mdash;</td>
+          <td>&mdash;</td>
+          <td>{{ "{:.0f}".format(tot.collected_pct) }}%<span class="ccy">{{ symbol }}{{ "{:,.0f}".format(tot.collected) }}</span></td>
+          <td>{{ symbol }}{{ "{:,.0f}".format(tot.outstanding_value) }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note"><b>The gap</b> between cost per order generated and cost per order delivered is what the
+      undelivered orders cost you on acquisition. It widens as the delivery rate falls, and it is the figure
+      that makes a cheap market look expensive. <b>Largest agent</b> is the share of that country's deliveries
+      handled by its single busiest agent, which is the dependency worth watching in a young market.
+      <b>Collected</b> is cash actually remitted against revenue recognised, so a low figure in a country with
+      a healthy delivery rate is a remittance problem, not a sales one.</div>
+  </div>
+
+  <table class="cbt">
+    <thead><tr>
+      <th>Country</th><th>Orders generated</th><th>Orders delivered</th><th>Units delivered</th>
+      <th>Revenue ({{ cur }})</th><th>Avg order</th><th>Delivery % actual</th><th>Delivery % order date</th>
+      <th>Days to deliver</th><th>Contribution per order</th><th>Ad spend</th><th>Open value</th>
+    </tr></thead>
+    <tbody>
+      {% for x in rows %}
+      <tr>
+        <td>{{ x.label }}{% if x.local %}<span class="ccy">{{ x.local }}</span>{% endif %}</td>
+        <td>{{ "{:,.0f}".format(x.valid) }}</td>
+        <td>{{ "{:,.0f}".format(x.deliveries) }}</td>
+        <td>{{ "{:,.0f}".format(x.units) }}</td>
+        <td>{{ "{:,.0f}".format(x.revenue) }}</td>
+        <td>{{ "{:,.0f}".format(x.aov) }}</td>
+        <td>{{ "{:.1f}".format(x.delivery_actual) }}%</td>
+        <td>{{ "{:.1f}".format(x.delivery_ordered) }}%</td>
+        <td>{% if x.days_order is not none %}{{ "{:.1f}".format(x.days_order) }}{% else %}&mdash;{% endif %}</td>
+        <td class="{{ 'neg' if x.negative }}">{{ "{:,.0f}".format(x.contribution_per) }}</td>
+        <td>{{ "{:,.0f}".format(x.spend) }}</td>
+        <td>{{ "{:,.0f}".format(x.open_value) }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="tot">
+        <td>All countries</td>
+        <td>{{ "{:,.0f}".format(tot.valid) }}</td>
+        <td>{{ "{:,.0f}".format(tot.deliveries) }}</td>
+        <td>{{ "{:,.0f}".format(tot.units) }}</td>
+        <td>{{ "{:,.0f}".format(tot.revenue) }}</td>
+        <td>{{ "{:,.0f}".format(tot.aov) }}</td>
+        <td>{{ "{:.1f}".format(tot.delivery_actual) }}%</td>
+        <td>{{ "{:.1f}".format(tot.delivery_ordered) }}%</td>
+        <td>{% if tot.days_order is not none %}{{ "{:.1f}".format(tot.days_order) }}{% else %}&mdash;{% endif %}</td>
+        <td>{{ "{:,.0f}".format(tot.contribution_per) }}</td>
+        <td>{{ "{:,.0f}".format(tot.spend) }}</td>
+        <td>{{ "{:,.0f}".format(tot.open_value) }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    Revenue is recognised on delivery. Money is stated in {{ cur }}, converted at the rate stamped on each order.
+    {% if compare %}Every comparison is against {{ frappe.format(prev_from, {"fieldtype":"Date"}) }} to
+    {{ frappe.format(prev_to, {"fieldtype":"Date"}) }}, the same number of days immediately before this window,
+    so a part month is compared with an equal part month rather than a whole one.
+    {% else %}The prior period comparison is switched off, which halves the work the page does.
+    Switch it back on in the Compare filter.{% endif %}
+    Ad spend carries no company, so where this site holds more than one company the spend shown is for all of them.
+    {% if single %}Only one country has orders in this period, so the comparison is shown for completeness.{% endif %}
+  </div>
+</div>
+{% endblock %}
